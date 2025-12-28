@@ -1,0 +1,1012 @@
+<!DOCTYPE html>
+<html lang="ko">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Survivor's Dawn - Roguelike Survival</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #0a0a0a;
+            overflow: hidden;
+            font-family: 'Segoe UI', sans-serif;
+        }
+
+        canvas {
+            display: block;
+            background: #1a1a2e;
+        }
+
+        .ui-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .stats-panel {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px 25px;
+            border-radius: 15px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+
+        .stat-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 8px;
+        }
+
+        .stat-row:last-child {
+            margin-bottom: 0;
+        }
+
+        .stat-icon {
+            font-size: 1.2rem;
+        }
+
+        .stat-label {
+            font-size: 0.8rem;
+            color: #aaa;
+            min-width: 50px;
+        }
+
+        .stat-value {
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+
+        .stat-value.hp {
+            color: #ff6b6b;
+        }
+
+        .stat-value.level {
+            color: #4ecdc4;
+        }
+
+        .stat-value.kills {
+            color: #ffd93d;
+        }
+
+        .stat-value.time {
+            color: #a8e6cf;
+        }
+
+        .skills-panel {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 15px;
+            border-radius: 15px;
+            border: 2px solid rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+
+        .skills-panel h3 {
+            color: #ffd93d;
+            margin-bottom: 10px;
+            font-size: 0.9rem;
+        }
+
+        .skill-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 6px;
+            font-size: 0.85rem;
+        }
+
+        .skill-icon {
+            width: 24px;
+            height: 24px;
+            border-radius: 5px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.9rem;
+        }
+
+        .skill-name {
+            color: #ccc;
+        }
+
+        .skill-level {
+            color: #4ecdc4;
+            font-weight: bold;
+        }
+
+        .xp-bar-container {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 300px;
+            text-align: center;
+        }
+
+        .xp-bar-label {
+            color: #4ecdc4;
+            font-size: 0.9rem;
+            margin-bottom: 5px;
+        }
+
+        .xp-bar {
+            width: 100%;
+            height: 20px;
+            background: rgba(0, 0, 0, 0.6);
+            border-radius: 10px;
+            overflow: hidden;
+            border: 2px solid rgba(78, 205, 196, 0.3);
+        }
+
+        .xp-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4ecdc4, #44a08d);
+            border-radius: 8px;
+            transition: width 0.3s ease;
+        }
+
+        .level-up-notification {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) scale(0);
+            background: linear-gradient(135deg, rgba(78, 205, 196, 0.9), rgba(68, 160, 141, 0.9));
+            padding: 30px 60px;
+            border-radius: 20px;
+            color: white;
+            font-size: 2rem;
+            font-weight: bold;
+            text-align: center;
+            z-index: 200;
+            opacity: 0;
+            transition: all 0.3s ease;
+        }
+
+        .level-up-notification.show {
+            transform: translate(-50%, -50%) scale(1);
+            opacity: 1;
+        }
+
+        .level-up-notification .upgrade-text {
+            font-size: 1rem;
+            margin-top: 10px;
+        }
+
+        .game-over-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 300;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.5s ease;
+        }
+
+        .game-over-screen.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .game-over-screen h1 {
+            font-size: 4rem;
+            color: #ff6b6b;
+            margin-bottom: 20px;
+        }
+
+        .game-over-screen .final-stats {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 30px 50px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .game-over-screen .final-stats p {
+            color: white;
+            font-size: 1.3rem;
+            margin: 10px 0;
+        }
+
+        .game-over-screen .final-stats span {
+            color: #ffd93d;
+            font-weight: bold;
+        }
+
+        .restart-btn {
+            padding: 15px 50px;
+            font-size: 1.3rem;
+            font-weight: bold;
+            background: linear-gradient(145deg, #4ecdc4, #44a08d);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            pointer-events: auto;
+            transition: all 0.2s ease;
+        }
+
+        .restart-btn:hover {
+            transform: scale(1.05);
+        }
+
+        .start-screen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, #1a1a2e, #16213e);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 400;
+            transition: all 0.5s ease;
+        }
+
+        .start-screen.hide {
+            opacity: 0;
+            visibility: hidden;
+        }
+
+        .start-screen h1 {
+            font-size: 3.5rem;
+            background: linear-gradient(90deg, #ff6b6b, #ffd93d, #4ecdc4);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+        }
+
+        .start-screen .subtitle {
+            color: #888;
+            font-size: 1.2rem;
+            margin-bottom: 40px;
+        }
+
+        .start-screen .controls {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 25px 40px;
+            border-radius: 15px;
+            margin-bottom: 30px;
+            text-align: center;
+        }
+
+        .start-screen .controls h3 {
+            color: #4ecdc4;
+            margin-bottom: 15px;
+        }
+
+        .start-screen .controls p {
+            color: #aaa;
+            margin: 8px 0;
+        }
+
+        .start-screen .controls kbd {
+            background: rgba(255, 255, 255, 0.1);
+            padding: 3px 10px;
+            border-radius: 5px;
+            color: white;
+            font-family: monospace;
+        }
+
+        .start-btn {
+            padding: 20px 80px;
+            font-size: 1.5rem;
+            font-weight: bold;
+            background: linear-gradient(145deg, #ff6b6b, #ee5a5a);
+            color: white;
+            border: none;
+            border-radius: 15px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 10px 30px rgba(255, 107, 107, 0.4);
+        }
+
+        .start-btn:hover {
+            transform: translateY(-3px);
+        }
+
+        .damage-flash {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(255, 0, 0, 0.3);
+            pointer-events: none;
+            opacity: 0;
+            z-index: 50;
+            transition: opacity 0.1s ease;
+        }
+
+        .damage-flash.show {
+            opacity: 1;
+        }
+    </style>
+</head>
+
+<body>
+    <canvas id="gameCanvas"></canvas>
+    <div class="ui-overlay">
+        <div class="stats-panel">
+            <div class="stat-row"><span class="stat-icon">❤️</span><span class="stat-label">HP</span><span
+                    class="stat-value hp" id="hp-value">100/100</span></div>
+            <div class="stat-row"><span class="stat-icon">⭐</span><span class="stat-label">LV</span><span
+                    class="stat-value level" id="level-value">1</span></div>
+            <div class="stat-row"><span class="stat-icon">💀</span><span class="stat-label">KILLS</span><span
+                    class="stat-value kills" id="kills-value">0</span></div>
+            <div class="stat-row"><span class="stat-icon">⏱️</span><span class="stat-label">TIME</span><span
+                    class="stat-value time" id="time-value">0:00</span></div>
+        </div>
+        <div class="skills-panel" id="skills-panel">
+            <h3>⚔️ Active Skills</h3>
+            <div id="skill-list"></div>
+        </div>
+        <div class="xp-bar-container">
+            <div class="xp-bar-label">EXP TO NEXT LEVEL</div>
+            <div class="xp-bar">
+                <div class="xp-bar-fill" id="xp-bar-fill" style="width: 0%"></div>
+            </div>
+        </div>
+    </div>
+    <div class="level-up-notification" id="level-up-notification">
+        <div>⚡ LEVEL UP! ⚡</div>
+        <div class="upgrade-text" id="upgrade-text">New Skill Unlocked!</div>
+    </div>
+    <div class="damage-flash" id="damage-flash"></div>
+    <div class="game-over-screen" id="game-over-screen">
+        <h1>💀 GAME OVER 💀</h1>
+        <div class="final-stats">
+            <p>Time Survived: <span id="final-time">0:00</span></p>
+            <p>Final Level: <span id="final-level">1</span></p>
+            <p>Enemies Killed: <span id="final-kills">0</span></p>
+        </div>
+        <button class="restart-btn" onclick="game.restart()">Play Again</button>
+    </div>
+    <div class="start-screen" id="start-screen">
+        <h1>🧛 SURVIVOR'S DAWN 🧛</h1>
+        <p class="subtitle">Roguelike Survival - Enhanced Edition</p>
+        <div class="controls">
+            <h3>🎮 Controls</h3>
+            <p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or Arrow Keys to Move</p>
+            <p>🔫 Auto-fire + Special Skills!</p>
+        </div>
+        <button class="start-btn" onclick="game.start()">START GAME</button>
+    </div>
+    <script>
+        const distance = (x1, y1, x2, y2) => Math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2);
+        const randomRange = (min, max) => Math.random() * (max - min) + min;
+        const circleCollision = (x1, y1, r1, x2, y2, r2) => distance(x1, y1, x2, y2) < r1 + r2;
+
+        class Particle {
+            constructor(x, y, color, size, speedX, speedY, life) {
+                Object.assign(this, { x, y, color, size, speedX, speedY, life, maxLife: life, dead: false });
+            }
+            update() {
+                this.x += this.speedX; this.y += this.speedY; this.life--;
+                this.speedX *= 0.98; this.speedY *= 0.98;
+                if (this.life <= 0) this.dead = true;
+            }
+            draw(ctx) {
+                ctx.globalAlpha = this.life / this.maxLife;
+                ctx.fillStyle = this.color;
+                ctx.beginPath(); ctx.arc(this.x, this.y, this.size * (this.life / this.maxLife), 0, Math.PI * 2); ctx.fill();
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        class Gem {
+            constructor(x, y, xp = 10) { Object.assign(this, { x, y, radius: 8, xp, bobOffset: Math.random() * Math.PI * 2, dead: false, magnetSpeed: 0 }); }
+            update(player, dt) {
+                this.bobOffset += dt * 3;
+                const dist = distance(this.x, this.y, player.x, player.y);
+                if (dist < 150) {
+                    this.magnetSpeed = Math.min(this.magnetSpeed + 0.8, 12);
+                    const angle = Math.atan2(player.y - this.y, player.x - this.x);
+                    this.x += Math.cos(angle) * this.magnetSpeed;
+                    this.y += Math.sin(angle) * this.magnetSpeed;
+                }
+            }
+            draw(ctx) {
+                const bobY = Math.sin(this.bobOffset) * 3;
+                ctx.shadowColor = '#4ecdc4'; ctx.shadowBlur = 15;
+                ctx.fillStyle = '#4ecdc4';
+                ctx.beginPath();
+                ctx.moveTo(this.x, this.y + bobY - this.radius);
+                ctx.lineTo(this.x + this.radius, this.y + bobY);
+                ctx.lineTo(this.x, this.y + bobY + this.radius);
+                ctx.lineTo(this.x - this.radius, this.y + bobY);
+                ctx.closePath(); ctx.fill();
+                ctx.shadowBlur = 0;
+            }
+        }
+
+        class Projectile {
+            constructor(x, y, angle, speed, damage, piercing = 1, color = '#ffd93d', radius = 6) {
+                Object.assign(this, { x, y, angle, speed, damage, radius, color, piercing, dead: false, hitEnemies: new Set(), trail: [] });
+            }
+            update(canvas) {
+                this.trail.push({ x: this.x, y: this.y });
+                if (this.trail.length > 8) this.trail.shift();
+                this.x += Math.cos(this.angle) * this.speed;
+                this.y += Math.sin(this.angle) * this.speed;
+                if (this.x < -50 || this.x > canvas.width + 50 || this.y < -50 || this.y > canvas.height + 50) this.dead = true;
+            }
+            draw(ctx) {
+                this.trail.forEach((pos, i) => {
+                    ctx.globalAlpha = i / this.trail.length * 0.5;
+                    ctx.fillStyle = this.color;
+                    ctx.beginPath(); ctx.arc(pos.x, pos.y, this.radius * (i / this.trail.length), 0, Math.PI * 2); ctx.fill();
+                });
+                ctx.globalAlpha = 1;
+                ctx.shadowColor = this.color; ctx.shadowBlur = 15;
+                ctx.fillStyle = this.color;
+                ctx.beginPath(); ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#fff';
+                ctx.beginPath(); ctx.arc(this.x, this.y, this.radius * 0.5, 0, Math.PI * 2); ctx.fill();
+                ctx.shadowBlur = 0;
+            }
+            hit(enemy) {
+                if (this.hitEnemies.has(enemy)) return false;
+                this.hitEnemies.add(enemy);
+                this.piercing--;
+                if (this.piercing <= 0) this.dead = true;
+                return true;
+            }
+        }
+
+        // === SKILL CLASSES ===
+        class OrbitalShield {
+            constructor(player) {
+                this.player = player; this.orbs = 3; this.radius = 80; this.angle = 0;
+                this.damage = 25; this.orbRadius = 12; this.level = 1;
+            }
+            upgrade() { this.level++; this.orbs = Math.min(8, this.orbs + 1); this.damage += 10; }
+            update(dt) { this.angle += dt * 3; }
+            draw(ctx) {
+                for (let i = 0; i < this.orbs; i++) {
+                    const a = this.angle + (i / this.orbs) * Math.PI * 2;
+                    const x = this.player.x + Math.cos(a) * this.radius;
+                    const y = this.player.y + Math.sin(a) * this.radius;
+                    ctx.shadowColor = '#9b59b6'; ctx.shadowBlur = 20;
+                    ctx.fillStyle = '#9b59b6';
+                    ctx.beginPath(); ctx.arc(x, y, this.orbRadius, 0, Math.PI * 2); ctx.fill();
+                    ctx.fillStyle = '#d4a5ff';
+                    ctx.beginPath(); ctx.arc(x - 3, y - 3, this.orbRadius * 0.4, 0, Math.PI * 2); ctx.fill();
+                    ctx.shadowBlur = 0;
+                }
+            }
+            checkCollision(enemies, particles, game) {
+                for (let i = 0; i < this.orbs; i++) {
+                    const a = this.angle + (i / this.orbs) * Math.PI * 2;
+                    const x = this.player.x + Math.cos(a) * this.radius;
+                    const y = this.player.y + Math.sin(a) * this.radius;
+                    enemies.forEach(e => {
+                        if (circleCollision(x, y, this.orbRadius, e.x, e.y, e.radius)) {
+                            if (e.takeDamage(this.damage)) {
+                                game.kills++;
+                                for (let j = 0; j < 10; j++) particles.push(new Particle(e.x, e.y, e.color, randomRange(4, 8), randomRange(-4, 4), randomRange(-4, 4), 25));
+                                game.gems.push(new Gem(e.x, e.y));
+                            }
+                        }
+                    });
+                }
+            }
+        }
+
+        class LightningStrike {
+            constructor() { this.cooldown = 2000; this.lastUse = 0; this.damage = 40; this.chains = 3; this.level = 1; this.targets = []; this.timer = 0; }
+            upgrade() { this.level++; this.damage += 15; this.chains = Math.min(8, this.chains + 1); this.cooldown = Math.max(800, this.cooldown - 150); }
+            update(currentTime, enemies, player, particles, game) {
+                if (this.timer > 0) this.timer -= 16;
+                if (currentTime - this.lastUse >= this.cooldown && enemies.length > 0) {
+                    this.lastUse = currentTime;
+                    this.strike(enemies, player, particles, game);
+                }
+            }
+            strike(enemies, player, particles, game) {
+                let targets = [...enemies].sort((a, b) => distance(player.x, player.y, a.x, a.y) - distance(player.x, player.y, b.x, b.y)).slice(0, this.chains);
+                this.targets = targets.map(t => ({ x: t.x, y: t.y }));
+                this.timer = 300;
+                targets.forEach(e => {
+                    if (e.takeDamage(this.damage)) {
+                        game.kills++;
+                        for (let j = 0; j < 12; j++) particles.push(new Particle(e.x, e.y, '#00d4ff', randomRange(5, 10), randomRange(-6, 6), randomRange(-6, 6), 20));
+                        game.gems.push(new Gem(e.x, e.y));
+                    }
+                });
+            }
+            draw(ctx, player) {
+                if (this.timer > 0 && this.targets.length > 0) {
+                    ctx.strokeStyle = '#00d4ff'; ctx.lineWidth = 3; ctx.shadowColor = '#00d4ff'; ctx.shadowBlur = 20;
+                    ctx.beginPath(); ctx.moveTo(player.x, player.y);
+                    this.targets.forEach(t => { ctx.lineTo(t.x, t.y); });
+                    ctx.stroke();
+                    this.targets.forEach(t => {
+                        ctx.fillStyle = '#00d4ff';
+                        ctx.beginPath(); ctx.arc(t.x, t.y, 15, 0, Math.PI * 2); ctx.fill();
+                    });
+                    ctx.shadowBlur = 0;
+                }
+            }
+        }
+
+        class FireAura {
+            constructor(player) { this.player = player; this.radius = 100; this.damage = 8; this.level = 1; this.tick = 0; }
+            upgrade() { this.level++; this.radius += 20; this.damage += 5; }
+            update(dt, enemies, particles, game) {
+                this.tick += dt;
+                if (this.tick >= 0.3) {
+                    this.tick = 0;
+                    enemies.forEach(e => {
+                        if (distance(this.player.x, this.player.y, e.x, e.y) < this.radius + e.radius) {
+                            if (e.takeDamage(this.damage)) {
+                                game.kills++;
+                                for (let j = 0; j < 8; j++) particles.push(new Particle(e.x, e.y, '#ff6b35', randomRange(4, 8), randomRange(-3, 3), randomRange(-3, 3), 20));
+                                game.gems.push(new Gem(e.x, e.y));
+                            }
+                        }
+                    });
+                }
+            }
+            draw(ctx) {
+                const gradient = ctx.createRadialGradient(this.player.x, this.player.y, 0, this.player.x, this.player.y, this.radius);
+                gradient.addColorStop(0, 'rgba(255,107,53,0)');
+                gradient.addColorStop(0.7, 'rgba(255,107,53,0.1)');
+                gradient.addColorStop(1, 'rgba(255,107,53,0.3)');
+                ctx.fillStyle = gradient;
+                ctx.beginPath(); ctx.arc(this.player.x, this.player.y, this.radius, 0, Math.PI * 2); ctx.fill();
+                ctx.strokeStyle = 'rgba(255,107,53,0.5)'; ctx.lineWidth = 2;
+                ctx.beginPath(); ctx.arc(this.player.x, this.player.y, this.radius, 0, Math.PI * 2); ctx.stroke();
+            }
+        }
+
+        class NovaBlast {
+            constructor() { this.cooldown = 5000; this.lastUse = 0; this.damage = 80; this.radius = 200; this.level = 1; this.blastTimer = 0; this.blastPos = null; }
+            upgrade() { this.level++; this.damage += 30; this.radius += 30; this.cooldown = Math.max(2500, this.cooldown - 400); }
+            update(currentTime, enemies, player, particles, game) {
+                if (this.blastTimer > 0) this.blastTimer -= 16;
+                if (currentTime - this.lastUse >= this.cooldown && enemies.length >= 3) {
+                    this.lastUse = currentTime;
+                    this.blast(enemies, player, particles, game);
+                }
+            }
+            blast(enemies, player, particles, game) {
+                this.blastPos = { x: player.x, y: player.y };
+                this.blastTimer = 400;
+                enemies.forEach(e => {
+                    if (distance(player.x, player.y, e.x, e.y) < this.radius) {
+                        if (e.takeDamage(this.damage)) {
+                            game.kills++;
+                            for (let j = 0; j < 15; j++) particles.push(new Particle(e.x, e.y, '#ff4757', randomRange(6, 12), randomRange(-8, 8), randomRange(-8, 8), 30));
+                            game.gems.push(new Gem(e.x, e.y));
+                        }
+                    }
+                });
+                for (let i = 0; i < 30; i++) {
+                    const a = (i / 30) * Math.PI * 2;
+                    particles.push(new Particle(player.x, player.y, '#ff4757', randomRange(8, 15), Math.cos(a) * 10, Math.sin(a) * 10, 40));
+                }
+            }
+            draw(ctx) {
+                if (this.blastTimer > 0 && this.blastPos) {
+                    const alpha = this.blastTimer / 400;
+                    const r = this.radius * (1 - alpha * 0.3);
+                    ctx.strokeStyle = `rgba(255,71,87,${alpha})`; ctx.lineWidth = 5;
+                    ctx.beginPath(); ctx.arc(this.blastPos.x, this.blastPos.y, r, 0, Math.PI * 2); ctx.stroke();
+                    ctx.fillStyle = `rgba(255,71,87,${alpha * 0.2})`;
+                    ctx.beginPath(); ctx.arc(this.blastPos.x, this.blastPos.y, r, 0, Math.PI * 2); ctx.fill();
+                }
+            }
+        }
+
+        class HomingMissile {
+            constructor() { this.cooldown = 1500; this.lastUse = 0; this.missiles = []; this.damage = 35; this.level = 1; this.count = 2; }
+            upgrade() { this.level++; this.damage += 12; this.count = Math.min(6, this.count + 1); this.cooldown = Math.max(600, this.cooldown - 100); }
+            update(currentTime, enemies, player, particles, game, canvas) {
+                if (currentTime - this.lastUse >= this.cooldown && enemies.length > 0) {
+                    this.lastUse = currentTime;
+                    for (let i = 0; i < this.count; i++) {
+                        const angle = (i / this.count) * Math.PI * 2;
+                        this.missiles.push({ x: player.x, y: player.y, angle, speed: 2, target: null, life: 180 });
+                    }
+                }
+                this.missiles.forEach(m => {
+                    if (!m.target || m.target.dead) {
+                        m.target = enemies.find(e => !e.dead) || null;
+                    }
+                    if (m.target) {
+                        const targetAngle = Math.atan2(m.target.y - m.y, m.target.x - m.x);
+                        let diff = targetAngle - m.angle;
+                        while (diff > Math.PI) diff -= Math.PI * 2;
+                        while (diff < -Math.PI) diff += Math.PI * 2;
+                        m.angle += diff * 0.1;
+                    }
+                    m.speed = Math.min(m.speed + 0.3, 12);
+                    m.x += Math.cos(m.angle) * m.speed;
+                    m.y += Math.sin(m.angle) * m.speed;
+                    m.life--;
+                    if (m.life <= 0 || m.x < -50 || m.x > canvas.width + 50 || m.y < -50 || m.y > canvas.height + 50) m.dead = true;
+                    enemies.forEach(e => {
+                        if (!m.dead && circleCollision(m.x, m.y, 10, e.x, e.y, e.radius)) {
+                            m.dead = true;
+                            if (e.takeDamage(this.damage)) {
+                                game.kills++;
+                                for (let j = 0; j < 10; j++) particles.push(new Particle(e.x, e.y, '#e74c3c', randomRange(5, 10), randomRange(-5, 5), randomRange(-5, 5), 25));
+                                game.gems.push(new Gem(e.x, e.y));
+                            }
+                        }
+                    });
+                });
+                this.missiles = this.missiles.filter(m => !m.dead);
+            }
+            draw(ctx) {
+                this.missiles.forEach(m => {
+                    ctx.save();
+                    ctx.translate(m.x, m.y);
+                    ctx.rotate(m.angle);
+                    ctx.shadowColor = '#e74c3c'; ctx.shadowBlur = 15;
+                    ctx.fillStyle = '#e74c3c';
+                    ctx.beginPath();
+                    ctx.moveTo(12, 0); ctx.lineTo(-8, -6); ctx.lineTo(-4, 0); ctx.lineTo(-8, 6);
+                    ctx.closePath(); ctx.fill();
+                    ctx.shadowBlur = 0;
+                    ctx.restore();
+                });
+            }
+        }
+
+        class Enemy {
+            constructor(x, y, type = 'normal') {
+                this.x = x; this.y = y; this.type = type; this.dead = false;
+                const stats = {
+                    fast: { radius: 12, speed: 2, hp: 20, damage: 8, color: '#ff9f43', xpValue: 15 },
+                    tank: { radius: 25, speed: 0.7, hp: 60, damage: 15, color: '#6c5ce7', xpValue: 30 },
+                    boss: { radius: 40, speed: 0.5, hp: 200, damage: 25, color: '#d63031', xpValue: 100 },
+                    normal: { radius: 18, speed: 1, hp: 25, damage: 8, color: '#ff6b6b', xpValue: 10 }
+                };
+                Object.assign(this, stats[type] || stats.normal);
+                this.maxHp = this.hp; this.hitFlash = 0;
+            }
+            update(player) {
+                const angle = Math.atan2(player.y - this.y, player.x - this.x);
+                this.x += Math.cos(angle) * this.speed;
+                this.y += Math.sin(angle) * this.speed;
+                if (this.hitFlash > 0) this.hitFlash--;
+            }
+            draw(ctx) {
+                ctx.fillStyle = 'rgba(0,0,0,0.3)';
+                ctx.beginPath(); ctx.ellipse(this.x, this.y + this.radius * 0.8, this.radius * 0.8, this.radius * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = this.hitFlash > 0 ? '#fff' : this.color;
+                if (this.type === 'boss') {
+                    ctx.beginPath();
+                    for (let i = 0; i < 8; i++) {
+                        const a = (i / 8) * Math.PI * 2;
+                        const r = i % 2 === 0 ? this.radius : this.radius * 0.7;
+                        i === 0 ? ctx.moveTo(this.x + Math.cos(a) * r, this.y + Math.sin(a) * r) : ctx.lineTo(this.x + Math.cos(a) * r, this.y + Math.sin(a) * r);
+                    }
+                    ctx.closePath(); ctx.fill();
+                } else {
+                    ctx.fillRect(this.x - this.radius, this.y - this.radius, this.radius * 2, this.radius * 2);
+                }
+                ctx.fillStyle = '#fff';
+                ctx.beginPath();
+                ctx.arc(this.x - this.radius * 0.3, this.y - this.radius * 0.2, this.radius * 0.2, 0, Math.PI * 2);
+                ctx.arc(this.x + this.radius * 0.3, this.y - this.radius * 0.2, this.radius * 0.2, 0, Math.PI * 2);
+                ctx.fill();
+                if (this.hp < this.maxHp) {
+                    const bw = this.radius * 2;
+                    ctx.fillStyle = 'rgba(0,0,0,0.5)'; ctx.fillRect(this.x - bw / 2, this.y - this.radius - 10, bw, 4);
+                    ctx.fillStyle = '#4ecdc4'; ctx.fillRect(this.x - bw / 2, this.y - this.radius - 10, bw * (this.hp / this.maxHp), 4);
+                }
+            }
+            takeDamage(amount) {
+                this.hp -= amount; this.hitFlash = 5;
+                if (this.hp <= 0) { this.dead = true; return true; }
+                return false;
+            }
+        }
+
+        class Player {
+            constructor(x, y) {
+                Object.assign(this, {
+                    x, y, radius: 20, speed: 5, hp: 150, maxHp: 150, level: 1, xp: 0, xpToLevel: 30,
+                    fireRate: 300, lastFireTime: 0, projectileSpeed: 12, projectileDamage: 15, projectileCount: 2, piercing: 2,
+                    invincibleTime: 0, direction: 0, keys: { up: false, down: false, left: false, right: false }
+                });
+            }
+            update(canvas, dt, currentTime) {
+                let dx = 0, dy = 0;
+                if (this.keys.up) dy--; if (this.keys.down) dy++;
+                if (this.keys.left) dx--; if (this.keys.right) dx++;
+                if (dx !== 0 && dy !== 0) { const l = Math.sqrt(dx * dx + dy * dy); dx /= l; dy /= l; }
+                if (dx !== 0 || dy !== 0) this.direction = Math.atan2(dy, dx);
+                this.x = Math.max(this.radius, Math.min(canvas.width - this.radius, this.x + dx * this.speed));
+                this.y = Math.max(this.radius, Math.min(canvas.height - this.radius, this.y + dy * this.speed));
+                if (this.invincibleTime > 0) this.invincibleTime -= dt * 1000;
+            }
+            draw(ctx) {
+                const alpha = this.invincibleTime > 0 ? 0.5 + Math.sin(Date.now() * 0.02) * 0.3 : 1;
+                ctx.globalAlpha = alpha;
+                ctx.fillStyle = 'rgba(0,0,0,0.3)';
+                ctx.beginPath(); ctx.ellipse(this.x, this.y + this.radius * 0.8, this.radius * 0.7, this.radius * 0.3, 0, 0, Math.PI * 2); ctx.fill();
+                ctx.shadowColor = '#4ecdc4'; ctx.shadowBlur = 20;
+                const grad = ctx.createRadialGradient(this.x - 5, this.y - 5, 0, this.x, this.y, this.radius);
+                grad.addColorStop(0, '#81ecec'); grad.addColorStop(1, '#00b894');
+                ctx.fillStyle = grad;
+                ctx.beginPath(); ctx.arc(this.x, this.y, this.radius, 0, Math.PI * 2); ctx.fill();
+                ctx.shadowBlur = 0;
+                ctx.strokeStyle = '#fff'; ctx.lineWidth = 3;
+                ctx.beginPath(); ctx.moveTo(this.x, this.y);
+                ctx.lineTo(this.x + Math.cos(this.direction) * this.radius * 1.3, this.y + Math.sin(this.direction) * this.radius * 1.3);
+                ctx.stroke();
+                ctx.fillStyle = '#fff';
+                ctx.beginPath(); ctx.arc(this.x - 6, this.y - 3, 5, 0, Math.PI * 2); ctx.arc(this.x + 6, this.y - 3, 5, 0, Math.PI * 2); ctx.fill();
+                ctx.fillStyle = '#2d3436';
+                ctx.beginPath(); ctx.arc(this.x - 5, this.y - 2, 2.5, 0, Math.PI * 2); ctx.arc(this.x + 7, this.y - 2, 2.5, 0, Math.PI * 2); ctx.fill();
+                ctx.globalAlpha = 1;
+            }
+            canFire(t) { return t - this.lastFireTime >= this.fireRate; }
+            fire(t, tx, ty) {
+                this.lastFireTime = t;
+                const baseAngle = Math.atan2(ty - this.y, tx - this.x);
+                const projs = [];
+                for (let i = 0; i < this.projectileCount; i++) {
+                    let angle = baseAngle;
+                    if (this.projectileCount > 1) angle += (i - (this.projectileCount - 1) / 2) * 0.15;
+                    projs.push(new Projectile(this.x, this.y, angle, this.projectileSpeed, this.projectileDamage, this.piercing));
+                }
+                return projs;
+            }
+            takeDamage(amount) {
+                if (this.invincibleTime > 0) return false;
+                this.hp = Math.max(0, this.hp - amount);
+                this.invincibleTime = 500;
+                return true;
+            }
+            gainXP(amount) { this.xp += amount; return this.xp >= this.xpToLevel ? this.levelUp() : null; }
+            levelUp() {
+                this.level++; this.xp -= this.xpToLevel; this.xpToLevel = Math.floor(this.xpToLevel * 1.2);
+                return true;
+            }
+        }
+
+        class Game {
+            constructor() {
+                this.canvas = document.getElementById('gameCanvas');
+                this.ctx = this.canvas.getContext('2d');
+                this.resizeCanvas();
+                window.addEventListener('resize', () => this.resizeCanvas());
+                this.running = false; this.gameOver = false; this.startTime = 0; this.elapsedTime = 0; this.kills = 0;
+                this.player = null; this.enemies = []; this.projectiles = []; this.gems = []; this.particles = [];
+                this.skills = {}; this.spawnTimer = 0; this.spawnInterval = 1500; this.difficultyTimer = 0;
+                this.lastTime = 0; this.deltaTime = 0;
+                this.setupInput();
+            }
+            resizeCanvas() { this.canvas.width = window.innerWidth; this.canvas.height = window.innerHeight; }
+            setupInput() {
+                window.addEventListener('keydown', e => {
+                    if (!this.player) return;
+                    switch (e.key.toLowerCase()) {
+                        case 'w': case 'arrowup': this.player.keys.up = true; break;
+                        case 's': case 'arrowdown': this.player.keys.down = true; break;
+                        case 'a': case 'arrowleft': this.player.keys.left = true; break;
+                        case 'd': case 'arrowright': this.player.keys.right = true; break;
+                    }
+                });
+                window.addEventListener('keyup', e => {
+                    if (!this.player) return;
+                    switch (e.key.toLowerCase()) {
+                        case 'w': case 'arrowup': this.player.keys.up = false; break;
+                        case 's': case 'arrowdown': this.player.keys.down = false; break;
+                        case 'a': case 'arrowleft': this.player.keys.left = false; break;
+                        case 'd': case 'arrowright': this.player.keys.right = false; break;
+                    }
+                });
+            }
+            start() {
+                document.getElementById('start-screen').classList.add('hide');
+                this.init();
+                this.running = true;
+                this.lastTime = performance.now();
+                this.startTime = this.lastTime;
+                this.gameLoop();
+            }
+            init() {
+                this.player = new Player(this.canvas.width / 2, this.canvas.height / 2);
+                this.enemies = []; this.projectiles = []; this.gems = []; this.particles = [];
+                this.kills = 0; this.elapsedTime = 0; this.spawnTimer = 0; this.spawnInterval = 1500; this.difficultyTimer = 0; this.gameOver = false;
+                this.skills = {
+                    orbital: new OrbitalShield(this.player),
+                    lightning: new LightningStrike(),
+                    fire: new FireAura(this.player),
+                    nova: new NovaBlast(),
+                    missile: new HomingMissile()
+                };
+                document.getElementById('game-over-screen').classList.remove('show');
+                this.updateUI();
+            }
+            restart() { this.init(); this.running = true; this.lastTime = performance.now(); this.startTime = this.lastTime; this.gameLoop(); }
+            gameLoop(currentTime = 0) {
+                if (!this.running) return;
+                this.deltaTime = (currentTime - this.lastTime) / 1000;
+                this.lastTime = currentTime;
+                this.elapsedTime = (currentTime - this.startTime) / 1000;
+                this.update(currentTime);
+                this.render();
+                requestAnimationFrame(t => this.gameLoop(t));
+            }
+            update(currentTime) {
+                if (this.gameOver) return;
+                this.player.update(this.canvas, this.deltaTime, currentTime);
+                // Auto-fire
+                if (this.player.canFire(currentTime) && this.enemies.length > 0) {
+                    const nearest = this.findNearestEnemy();
+                    if (nearest) this.projectiles.push(...this.player.fire(currentTime, nearest.x, nearest.y));
+                }
+                // Spawn
+                this.spawnTimer += this.deltaTime * 1000;
+                if (this.spawnTimer >= this.spawnInterval) { this.spawnTimer = 0; this.spawnEnemy(); }
+                // Difficulty
+                this.difficultyTimer += this.deltaTime;
+                if (this.difficultyTimer >= 8) { this.difficultyTimer = 0; this.spawnInterval = Math.max(400, this.spawnInterval - 80); }
+                // Updates
+                this.enemies.forEach(e => e.update(this.player));
+                this.projectiles.forEach(p => p.update(this.canvas));
+                this.gems.forEach(g => g.update(this.player, this.deltaTime));
+                this.particles.forEach(p => p.update());
+                // Skills update
+                this.skills.orbital.update(this.deltaTime);
+                this.skills.orbital.checkCollision(this.enemies, this.particles, this);
+                this.skills.lightning.update(currentTime, this.enemies, this.player, this.particles, this);
+                this.skills.fire.update(this.deltaTime, this.enemies, this.particles, this);
+                this.skills.nova.update(currentTime, this.enemies, this.player, this.particles, this);
+                this.skills.missile.update(currentTime, this.enemies, this.player, this.particles, this, this.canvas);
+                // Collisions
+                this.checkCollisions();
+                // Cleanup
+                this.projectiles = this.projectiles.filter(p => !p.dead);
+                this.enemies = this.enemies.filter(e => !e.dead);
+                this.gems = this.gems.filter(g => !g.dead);
+                this.particles = this.particles.filter(p => !p.dead);
+                this.updateUI();
+            }
+            findNearestEnemy() {
+                let nearest = null, nearestDist = Infinity;
+                this.enemies.forEach(e => { const d = distance(this.player.x, this.player.y, e.x, e.y); if (d < nearestDist) { nearestDist = d; nearest = e; } });
+                return nearest;
+            }
+            spawnEnemy() {
+                const side = Math.floor(Math.random() * 4);
+                let x, y; const m = 50;
+                switch (side) {
+                    case 0: x = Math.random() * this.canvas.width; y = -m; break;
+                    case 1: x = this.canvas.width + m; y = Math.random() * this.canvas.height; break;
+                    case 2: x = Math.random() * this.canvas.width; y = this.canvas.height + m; break;
+                    case 3: x = -m; y = Math.random() * this.canvas.height; break;
+                }
+                let type = 'normal'; const rand = Math.random();
+                if (this.elapsedTime > 90 && rand < 0.08) type = 'boss';
+                else if (this.elapsedTime > 45 && rand < 0.25) type = 'tank';
+                else if (this.elapsedTime > 20 && rand < 0.35) type = 'fast';
+                this.enemies.push(new Enemy(x, y, type));
+            }
+            checkCollisions() {
+                // Projectile vs Enemy
+                this.projectiles.forEach(proj => {
+                    this.enemies.forEach(e => {
+                        if (circleCollision(proj.x, proj.y, proj.radius, e.x, e.y, e.radius)) {
+                            if (proj.hit(e)) {
+                                if (e.takeDamage(proj.damage)) {
+                                    this.kills++;
+                                    for (let i = 0; i < 12; i++) this.particles.push(new Particle(e.x, e.y, e.color, randomRange(5, 10), randomRange(-5, 5), randomRange(-5, 5), 25));
+                                    this.gems.push(new Gem(e.x, e.y));
+                                }
+                            }
+                        }
+                    });
+                });
+                // Enemy vs Player
+                this.enemies.forEach(e => {
+                    if (circleCollision(this.player.x, this.player.y, this.player.radius, e.x, e.y, e.radius)) {
+                        if (this.player.takeDamage(e.damage)) {
+                            document.getElementById('damage-flash').classList.add('show');
+                            setTimeout(() => document.getElementById('damage-flash').classList.remove('show'), 100);
+                            if (this.player.hp <= 0) this.endGame();
+                        }
+                    }
+                });
+                // Gem vs Player
+                this.gems.forEach(g => {
+                    if (circleCollision(this.player.x, this.player.y, this.player.radius, g.x, g.y, g.radius)) {
+                        g.dead = true;
+                        for (let i = 0; i < 8; i++) this.particles.push(new Particle(g.x, g.y, '#4ecdc4', randomRange(3, 5), randomRange(-4, 4), randomRange(-4, 4), 20));
+                        if (this.player.gainXP(g.xp)) this.onLevelUp();
+                    }
+                });
+            }
+            onLevelUp() {
+                const skillKeys = Object.keys(this.skills);
+                const sk = skillKeys[Math.floor(Math.random() * skillKeys.length)];
+                this.skills[sk].upgrade();
+                const names = { orbital: '🔮 Orbital Shield', lightning: '⚡ Lightning', fire: '🔥 Fire Aura', nova: '💥 Nova Blast', missile: '🚀 Homing Missile' };
+                this.showLevelUp(`${names[sk]} Lv${this.skills[sk].level}!`);
+            }
+            showLevelUp(text) {
+                const n = document.getElementById('level-up-notification');
+                document.getElementById('upgrade-text').textContent = text;
+                n.classList.add('show');
+                setTimeout(() => n.classList.remove('show'), 1500);
+            }
+            endGame() {
+                this.gameOver = true; this.running = false;
+                const m = Math.floor(this.elapsedTime / 60), s = Math.floor(this.elapsedTime % 60);
+                document.getElementById('final-time').textContent = `${m}:${s.toString().padStart(2, '0')}`;
+                document.getElementById('final-level').textContent = this.player.level;
+                document.getElementById('final-kills').textContent = this.kills;
+                setTimeout(() => document.getElementById('game-over-screen').classList.add('show'), 500);
+            }
+            updateUI() {
+                document.getElementById('hp-value').textContent = `${Math.ceil(this.player.hp)}/${this.player.maxHp}`;
+                document.getElementById('level-value').textContent = this.player.level;
+                document.getElementById('kills-value').textContent = this.kills;
+                const m = Math.floor(this.elapsedTime / 60), s = Math.floor(this.elapsedTime % 60);
+                document.getElementById('time-value').textContent = `${m}:${s.toString().padStart(2, '0')}`;
+                document.getElementById('xp-bar-fill').style.width = `${(this.player.xp / this.player.xpToLevel) * 100}%`;
+                // Skill list
+                let html = '';
+                const icons = { orbital: '🔮', lightning: '⚡', fire: '🔥', nova: '💥', missile: '🚀' };
+                const names = { orbital: 'Orbital', lightning: 'Lightning', fire: 'Fire Aura', nova: 'Nova', missile: 'Missile' };
+                for (const [k, v] of Object.entries(this.skills)) {
+                    html += `<div class="skill-row"><span class="skill-icon">${icons[k]}</span><span class="skill-name">${names[k]}</span><span class="skill-level">Lv${v.level}</span></div>`;
+                }
+                document.getElementById('skill-list').innerHTML = html;
+            }
+            render() {
+                const ctx = this.ctx;
+                const grad = ctx.createRadialGradient(this.canvas.width / 2, this.canvas.height / 2, 0, this.canvas.width / 2, this.canvas.height / 2, this.canvas.width);
+                grad.addColorStop(0, '#1a1a2e'); grad.addColorStop(1, '#0f0f1a');
+                ctx.fillStyle = grad; ctx.fillRect(0, 0, this.canvas.width, this.canvas.height);
+                ctx.strokeStyle = 'rgba(255,255,255,0.03)'; ctx.lineWidth = 1;
+                for (let x = 0; x < this.canvas.width; x += 50) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, this.canvas.height); ctx.stroke(); }
+                for (let y = 0; y < this.canvas.height; y += 50) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(this.canvas.width, y); ctx.stroke(); }
+                // Skills
+                this.skills.fire.draw(ctx);
+                this.skills.nova.draw(ctx);
+                this.skills.lightning.draw(ctx, this.player);
+                this.skills.missile.draw(ctx);
+                this.gems.forEach(g => g.draw(ctx));
+                this.particles.forEach(p => p.draw(ctx));
+                this.projectiles.forEach(p => p.draw(ctx));
+                this.enemies.forEach(e => e.draw(ctx));
+                this.skills.orbital.draw(ctx);
+                this.player.draw(ctx);
+            }
+        }
+        const game = new Game();
+    </script>
+</body>
+
+</html>
